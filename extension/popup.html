@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YouTube Music Connect</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 320px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #121212;
+      color: #fff;
+    }
+
+    .container {
+      padding: 20px;
+    }
+
+    .header {
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #888;
+    }
+
+    .code-display {
+      background: #1a1a1a;
+      border: 2px solid #ff0000;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .code-label {
+      font-size: 12px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .code {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      color: #ff0000;
+      font-family: 'Courier New', monospace;
+    }
+
+    .instructions {
+      background: #1a1a1a;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .instructions h2 {
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    .instructions ol {
+      margin-left: 20px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #b3b3b3;
+    }
+
+    .instructions li {
+      margin-bottom: 8px;
+    }
+
+    .instructions code {
+      background: #2a2a2a;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+
+    .status {
+      text-align: center;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+
+    .status.connected {
+      background: #1a3a1a;
+      color: #4ade80;
+    }
+
+    .status.disconnected {
+      background: #3a1a1a;
+      color: #f87171;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: #666;
+      padding-top: 12px;
+      border-top: 1px solid #2a2a2a;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>YouTube Music Connect</h1>
+      <div class="subtitle">Control from your phone</div>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <div class="code-display">
+      <div class="code-label">Pairing Code</div>
+      <div class="code" id="code">------</div>
+    </div>
+
+    <div class="instructions">
+      <h2>📱 Connect Your Phone</h2>
+      <ol>
+        <li>Open your phone's browser</li>
+        <li>Go to <code>localhost:3737</code></li>
+        <li>Enter the code shown above</li>
+        <li>Control your music!</li>
+      </ol>
+    </div>
+
+    <div class="footer">
+      Keep this PC tab open to stay connected
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
