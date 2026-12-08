@@ -60,3 +60,52 @@ test('pairs a phone with the extension and relays state and commands', async () 
     phone.close();
   }
 });
+
+test('relays a phone request to the PC and returns the answer', async () => {
+  const pc = io(URL, { transports: ['websocket'] });
+  const phone = io(URL);
+  try {
+    pc.emit('pc:register', {});
+    const { code } = await once(pc, 'pc:registered');
+    phone.emit('controller:join', { code });
+    await once(phone, 'controller:joined');
+
+    pc.on('request', (req) => {
+      assert.strictEqual(req.type, 'search');
+      assert.strictEqual(req.params.query, 'midnight');
+      pc.emit('pc:response', { id: req.id, controllerId: req.controllerId, ok: true, data: { items: [{ title: 'Song' }] } });
+    });
+
+    const reply = await new Promise((resolve, reject) => {
+      phone.emit('controller:request', { type: 'search', params: { query: 'midnight' } }, resolve);
+      setTimeout(() => reject(new Error('ack timed out')), 3000);
+    });
+    assert.strictEqual(reply.ok, true);
+    assert.strictEqual(reply.data.items[0].title, 'Song');
+  } finally {
+    pc.close();
+    phone.close();
+  }
+});
+
+test('rejects a phone request when the PC is offline', async () => {
+  const pc = io(URL, { transports: ['websocket'] });
+  const phone = io(URL);
+  try {
+    pc.emit('pc:register', {});
+    const { code } = await once(pc, 'pc:registered');
+    phone.emit('controller:join', { code });
+    await once(phone, 'controller:joined');
+    pc.close();
+    await once(phone, 'pc:status');
+
+    const reply = await new Promise((resolve, reject) => {
+      phone.emit('controller:request', { type: 'search', params: { query: 'x' } }, resolve);
+      setTimeout(() => reject(new Error('ack timed out')), 3000);
+    });
+    assert.strictEqual(reply.ok, false);
+    assert.match(reply.error, /offline/i);
+  } finally {
+    phone.close();
+  }
+});

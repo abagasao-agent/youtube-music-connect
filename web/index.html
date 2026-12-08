@@ -10,23 +10,23 @@
 </head>
 <body>
   <div id="app">
-    <!-- Pairing Screen -->
     <div id="pairing-screen" class="screen">
       <div class="container">
-        <div class="logo">🎵</div>
+        <div class="logo" aria-hidden="true">▶</div>
         <h1>YouTube Music Connect</h1>
         <p class="subtitle">Control your PC from your phone</p>
 
         <div class="input-group">
           <label for="code-input">Enter 6-digit code from PC</label>
-          <input 
-            type="text" 
-            id="code-input" 
-            class="code-input" 
+          <input
+            type="text"
+            id="code-input"
+            class="code-input"
             placeholder="000000"
             maxlength="6"
             inputmode="numeric"
             pattern="[0-9]*"
+            autocomplete="one-time-code"
           >
           <button id="connect-btn" class="btn btn-primary">Connect</button>
         </div>
@@ -39,74 +39,95 @@
       </div>
     </div>
 
-    <!-- Controller Screen -->
-    <div id="controller-screen" class="screen" style="display: none;">
+    <div id="controller-screen" class="screen controller" style="display: none;">
       <div class="status-bar">
         <div class="status-indicator">
           <span id="pc-status" class="dot"></span>
           <span id="pc-status-text">PC Disconnected</span>
         </div>
-        <button id="disconnect-btn" class="icon-btn">✕</button>
+        <button id="disconnect-btn" class="icon-btn" aria-label="Disconnect">✕</button>
       </div>
 
-      <div class="player-container">
-        <div class="album-art">
-          <img id="thumbnail" src="" alt="Album art">
-        </div>
-
-        <div class="track-info">
-          <div id="track-title" class="track-title">Not Playing</div>
-          <div id="track-artist" class="track-artist">-</div>
-        </div>
-
-        <div class="progress-section">
-          <div class="progress-bar" id="progress-bar">
-            <div class="progress-fill" id="progress-fill"></div>
-            <div class="progress-handle" id="progress-handle"></div>
+      <div id="now-playing-panel" class="panel">
+        <div class="player-container">
+          <div class="album-art">
+            <img id="thumbnail" src="" alt="">
           </div>
-          <div class="time-display">
-            <span id="current-time">0:00</span>
-            <span id="duration">0:00</span>
-          </div>
-        </div>
 
-        <div class="controls">
-          <button id="prev-btn" class="control-btn">
-            <svg viewBox="0 0 24 24" fill="currentColor">
-              <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
-            </svg>
-          </button>
-          <button id="play-pause-btn" class="control-btn control-btn-large">
-            <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M8 5v14l11-7z"/>
-            </svg>
-            <svg id="pause-icon" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
-              <path d="M6 4h4v16H6zm8 0h4v16h-4z"/>
-            </svg>
-          </button>
-          <button id="next-btn" class="control-btn">
-            <svg viewBox="0 0 24 24" fill="currentColor">
-              <path d="M16 18h2V6h-2zM6 18l8.5-6L6 6z"/>
-            </svg>
-          </button>
-        </div>
-
-        <div class="volume-section">
-          <span class="volume-icon">🔊</span>
-          <div class="volume-slider-container">
-            <input 
-              type="range" 
-              id="volume-slider" 
-              class="volume-slider"
-              min="0" 
-              max="100" 
-              value="100"
-            >
+          <div class="track-info">
+            <div id="track-title" class="track-title">Not Playing</div>
+            <div id="track-artist" class="track-artist">-</div>
           </div>
-          <span id="volume-value" class="volume-value">100</span>
+
+          <div class="progress-section">
+            <div class="progress-bar" id="progress-bar">
+              <div class="progress-fill" id="progress-fill"></div>
+              <div class="progress-handle" id="progress-handle"></div>
+            </div>
+            <div class="time-display">
+              <span id="current-time">0:00</span>
+              <span id="duration">0:00</span>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button id="prev-btn" class="control-btn" aria-label="Previous">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            </button>
+            <button id="play-pause-btn" class="control-btn control-btn-large" aria-label="Play or pause">
+              <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="pause-icon" viewBox="0 0 24 24" fill="currentColor" style="display: none;"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+            </button>
+            <button id="next-btn" class="control-btn" aria-label="Next">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 18h2V6h-2zM6 18l8.5-6L6 6z"/></svg>
+            </button>
+          </div>
+
+          <div class="volume-section">
+            <span class="volume-icon" aria-hidden="true">🔊</span>
+            <div class="volume-slider-container">
+              <input type="range" id="volume-slider" class="volume-slider" min="0" max="100" value="100">
+            </div>
+            <span id="volume-value" class="volume-value">100</span>
+          </div>
         </div>
       </div>
+
+      <div id="search-panel" class="panel" hidden>
+        <form id="search-form" class="search-form" autocomplete="off">
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Search songs, albums, artists…"
+            enterkeyhint="search"
+          >
+          <button type="submit" class="search-go">Search</button>
+        </form>
+        <div id="suggestions" class="suggestions" hidden></div>
+        <div id="chips" class="chips" hidden></div>
+        <div id="search-status" class="search-status"></div>
+        <div id="search-results" class="search-results"></div>
+      </div>
+
+      <div id="mini-player" class="mini-player" hidden>
+        <img id="mini-thumb" class="mini-thumb" alt="">
+        <div class="mini-text">
+          <div id="mini-title" class="mini-title">Not Playing</div>
+          <div id="mini-artist" class="mini-artist">-</div>
+        </div>
+        <button id="mini-play" class="mini-play" aria-label="Play or pause">
+          <svg id="mini-play-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="mini-pause-icon" viewBox="0 0 24 24" fill="currentColor" style="display: none;"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+        </button>
+      </div>
+
+      <nav class="tab-bar" aria-label="Main">
+        <button type="button" class="tab active" data-tab="now" id="tab-now">Now Playing</button>
+        <button type="button" class="tab" data-tab="search" id="tab-search">Search</button>
+      </nav>
     </div>
+
+    <div id="toast" class="toast" hidden></div>
   </div>
 
   <script type="module" src="/main.ts"></script>

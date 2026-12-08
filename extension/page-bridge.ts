@@ -1,5 +1,7 @@
 // Runs in the YouTube Music page's own JavaScript context (manifest world: MAIN), where the
 // site's config (ytcfg) and player API exist. Talks to the content script via window.postMessage.
+import { parseSearch, parseSuggestions, watchEndpointFor, type PlayTarget } from './ytm/parse';
+
 (() => {
   const FROM_CONTENT = 'ytmc-content';
   const FROM_PAGE = 'ytmc-page';
@@ -208,7 +210,61 @@
     return { restored: playerState().videoId === videoId };
   }
 
-  const handlers: Record<string, (...args: any[]) => any> = { probe, innertube, navigate, restore };
+  async function api(endpoint: string, body: object): Promise<any> {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'X-Goog-AuthUser': String(cfg('SESSION_INDEX') ?? 0),
+      'X-Origin': ORIGIN,
+      'X-Youtube-Client-Name': String(cfg('INNERTUBE_CONTEXT_CLIENT_NAME') ?? 67),
+      'X-Youtube-Client-Version': String(cfg('INNERTUBE_CLIENT_VERSION') ?? ''),
+    };
+    const authorization = cfg('LOGGED_IN') ? await authHeader('sapisid') : null;
+    if (authorization) headers['Authorization'] = authorization;
+    const res = await fetch(`/youtubei/v1/${endpoint}?prettyPrint=false`, {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body: JSON.stringify({ context: cfg('INNERTUBE_CONTEXT'), ...body }),
+    });
+    if (!res.ok) throw new Error(`YouTube Music answered ${res.status}`);
+    return res.json();
+  }
+
+  async function search(query: string, params?: string | null) {
+    const body: any = { query };
+    if (params) body.params = params;
+    return parseSearch(await api('search', body));
+  }
+
+  async function suggest(input: string) {
+    return parseSuggestions(await api('music/get_search_suggestions', { input }));
+  }
+
+  async function play(target: PlayTarget) {
+    if (!target?.videoId && !target?.playlistId) throw new Error('Nothing to play');
+    const before = playerState().videoId;
+    const app = document.querySelector('ytmusic-app') as any;
+    const endpoint = watchEndpointFor(target);
+    if (app) {
+      app.dispatchEvent(new CustomEvent('yt-navigate', { bubbles: true, composed: true, detail: { endpoint } }));
+    } else if (target.videoId) {
+      player()?.loadVideoById?.(target.videoId);
+    } else {
+      throw new Error('YouTube Music has not finished loading');
+    }
+    const started = performance.now();
+    while (performance.now() - started < 10000) {
+      await new Promise((r) => setTimeout(r, 250));
+      const now = playerState().videoId;
+      if (target.videoId ? now === target.videoId : now && now !== before) {
+        return { started: true };
+      }
+    }
+    // Replaying the song that is already loaded never changes the videoId.
+    return { started: target.videoId ? playerState().videoId === target.videoId : false };
+  }
+
+  const handlers: Record<string, (...args: any[]) => any> = { probe, innertube, navigate, restore, search, suggest, play };
 
   window.addEventListener('message', async (event) => {
     if (event.source !== window || event.data?.source !== FROM_CONTENT) return;

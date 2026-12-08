@@ -68,6 +68,10 @@ interface Session {
 const sessions = new Map<string, Session>();
 const socketToSession = new Map<string, string>();
 
+type RequestReply = { ok: true; data: unknown } | { ok: false; error: string };
+const REQUEST_TIMEOUT_MS = 15000;
+const pendingRequests = new Map<string, { ack: (reply: RequestReply) => void; timer: NodeJS.Timeout; pcSocketId: string }>();
+
 // Generate a 6-digit pairing code
 function generateCode(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
@@ -189,6 +193,35 @@ io.on('connection', (socket) => {
 
     // Forward command to PC
     io.to(session.pcSocketId).emit('command', command);
+  });
+
+  // Controller asks the PC for data (search, play, ...) and waits for the answer via ack.
+  socket.on('controller:request', (req: { type?: string; params?: unknown }, ack?: (reply: RequestReply) => void) => {
+    if (typeof ack !== 'function') return;
+    const session = sessions.get(socketToSession.get(socket.id) ?? '');
+    if (!session || !session.controllerSocketIds.has(socket.id)) {
+      ack({ ok: false, error: 'Not paired. Enter the code from your PC again.' });
+      return;
+    }
+    if (!session.pcSocketId) {
+      ack({ ok: false, error: 'Your PC is offline' });
+      return;
+    }
+    const id = nanoid();
+    const timer = setTimeout(() => {
+      pendingRequests.delete(id);
+      ack({ ok: false, error: 'Your PC did not answer in time' });
+    }, REQUEST_TIMEOUT_MS);
+    pendingRequests.set(id, { ack, timer, pcSocketId: session.pcSocketId });
+    io.to(session.pcSocketId).emit('request', { id, controllerId: socket.id, type: req?.type, params: req?.params });
+  });
+
+  socket.on('pc:response', (res: { id?: string; ok?: boolean; data?: unknown; error?: string }) => {
+    const pending = pendingRequests.get(res?.id ?? '');
+    if (!pending || pending.pcSocketId !== socket.id) return;
+    pendingRequests.delete(res.id!);
+    clearTimeout(pending.timer);
+    pending.ack(res.ok ? { ok: true, data: res.data } : { ok: false, error: res.error || 'Request failed' });
   });
 
   // Handle disconnection

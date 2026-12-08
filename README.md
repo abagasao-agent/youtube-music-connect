@@ -4,9 +4,9 @@ Control YouTube Music playing in Chrome on your Windows PC from your phone's bro
 
 It has three parts:
 
-- **Chrome extension** (`extension/`): reads what's playing on `music.youtube.com` and presses play, pause, next, previous, seek and volume when your phone asks.
+- **Chrome extension** (`extension/`): reads what's playing on `music.youtube.com`, runs search against YouTube Music's own signed-in session, and starts playback when your phone asks.
 - **Relay server** (`server/`): a small Node.js server on the PC that pairs your phone with the extension using a 6-digit code.
-- **Phone controller** (`web/`): the touch-friendly page your phone opens at `http://<your-pc-ip>:3737`.
+- **Phone controller** (`web/`): the touch-friendly page your phone opens at `http://<your-pc-ip>:3737`, with **Now Playing** and **Search** tabs.
 
 Everything stays on your home network. No accounts.
 
@@ -32,6 +32,9 @@ Run `install.bat` again to update or repair. Uninstall from the Start menu.
 2. Play something on `music.youtube.com` in Chrome.
 3. Click the extension icon: it shows the pairing code and the address for your phone.
 4. On your phone, on the same Wi-Fi, open that address and enter the code.
+5. Use **Now Playing** for transport controls, or **Search** to find something and tap it to play on the PC.
+
+After updating the extension files, click **Reload** on `chrome://extensions` and reload the YouTube Music tab.
 
 ## Develop
 
@@ -39,8 +42,8 @@ Requires Node.js 18+.
 
 ```bash
 npm install
-npm run dev               # server (tsx watch), extension (tsc watch), phone UI (vite on :5174)
-npm test                  # relay protocol test against the bundled server
+npm run dev               # server (tsx watch), extension (esbuild watch), phone UI (vite on :5174)
+npm test                  # parser fixtures + relay protocol against the bundled server
 npm run build:installer   # builds everything into installer/ and YouTubeMusicConnect-Windows-Installer.zip
 ```
 

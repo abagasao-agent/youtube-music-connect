@@ -23,13 +23,13 @@ The official YouTube Data API v3 was considered and rejected. It needs a Google 
 ## Request flow
 
 ```
-phone  --controller:request {id, type, params}-->  server  --> extension background
-                                                                 --> content script in the YouTube Music tab
-                                                                      --> page-context script: fetch youtubei, parse
-phone  <--controller:response {id, data | error}--  server  <--  (same path back)
+phone  --controller:request {type, params} + ack-->  server  --> extension background
+                                                                  --> content script in the YouTube Music tab
+                                                                       --> page-context script: fetch youtubei, parse
+phone  <--ack {ok, data | error}------------------  server  <--  pc:response
 ```
 
-- The server forwards requests only to the PC in the phone's session and sends each response only to the phone that asked. Requests time out after 10 s with a readable error.
+- The server forwards requests only to the PC in the phone's session and answers only that phone's ack. Requests time out after 15 s with a readable error.
 - The heavy InnerTube JSON (often 200+ KB) is parsed on the PC into small, stable shapes (`Track`, `Album`, `Artist`, `Playlist`, `Shelf`), so the phone only receives what it renders.
 - A script injected into the page's own JavaScript context (`world: "MAIN"`) reads the site's live config (`ytcfg`: client version, API key, signed-in account index), so we don't hard-code values that change weekly.
 
@@ -64,7 +64,7 @@ With v2 a paired phone can read your library, not just press pause, so pairing g
 
 **0. Spike (de-risk first, small).** A hidden debug command, run in your real signed-in Chrome, that confirms three things: a signed-in library request succeeds from the page context, the no-reload `watchEndpoint` navigation starts playback, and the player queue can be read. Everything else depends on these, and they can only be verified with your account.
 
-**1. Search and play.** Request/response channel (server and extension); search with filter chips and suggestions; play song, play album or playlist; Search tab on the phone; parser fixtures and tests.
+**1. Search and play (shipped in 1.3.0).** Request/response channel (server and extension); search with filter chips and suggestions; play song, album or playlist via `yt-navigate`; Search tab + mini player on the phone; parser fixtures and tests.
 
 **2. Library.** Playlists, Liked songs, Albums, Artists, Recently played; album, artist and playlist detail pages; Library tab.
 
