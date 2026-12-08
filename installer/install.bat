@@ -55,23 +55,56 @@ if %ERRORLEVEL% NEQ 0 (
         if %ERRORLEVEL% EQU 0 (
             echo Using Windows Package Manager (winget)...
             echo.
-            winget install OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements
+            echo Installing Node.js LTS... This may take 2-3 minutes.
+            echo Please wait...
+            echo.
+            
+            REM Run winget with output visible
+            winget install OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements
             
             if %ERRORLEVEL% EQU 0 (
                 color 0A
                 echo.
-                echo [SUCCESS] Node.js installed successfully!
+                echo ========================================
+                echo   Node.js Installation Complete!
+                echo ========================================
                 echo.
-                echo Please close this window and run the installer again.
-                echo The new PATH will be available in a fresh command prompt.
+                echo IMPORTANT: To use Node.js, you must:
+                echo 1. Close this window
+                echo 2. Open a NEW Command Prompt or PowerShell
+                echo 3. Run this installer again
                 echo.
-                pause
+                echo The installer will automatically restart in 5 seconds...
+                echo Press any key to restart now, or close to restart manually.
+                echo.
+                
+                REM Wait 5 seconds then try to restart installer
+                timeout /t 5
+                
+                REM Try to restart the installer
+                echo Restarting installer...
+                start "" "%~f0"
                 exit /b 0
             ) else (
                 color 0E
                 echo.
-                echo [WARNING] Automatic installation failed.
-                echo Please install Node.js manually from https://nodejs.org/
+                echo ========================================
+                echo   Installation Issue
+                echo ========================================
+                echo.
+                echo Winget installation did not complete successfully.
+                echo.
+                echo Possible reasons:
+                echo - Node.js is already installed (check: node --version)
+                echo - Network connection issue
+                echo - Windows Package Manager needs update
+                echo.
+                echo Please try:
+                echo 1. Close this window
+                echo 2. Open PowerShell as Administrator
+                echo 3. Run: winget install OpenJS.NodeJS.LTS
+                echo.
+                echo Or install manually from: https://nodejs.org/
                 echo.
                 pause
                 exit /b 1
