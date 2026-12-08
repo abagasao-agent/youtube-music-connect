@@ -78,6 +78,22 @@ function sendStateUpdate() {
   }
 }
 
+// Relay to page-bridge.js, which runs in the page's own context.
+const bridgeCalls = new Map<string, (reply: any) => void>();
+window.addEventListener('message', (event) => {
+  if (event.source !== window || event.data?.source !== 'ytmc-page') return;
+  bridgeCalls.get(event.data.id)?.(event.data);
+  bridgeCalls.delete(event.data.id);
+});
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message.type !== 'BRIDGE') return;
+  const id = Math.random().toString(36).slice(2);
+  bridgeCalls.set(id, sendResponse);
+  window.postMessage({ source: 'ytmc-content', id, cmd: message.cmd, args: message.args }, location.origin);
+  return true;
+});
+
 // Listen for control commands
 chrome.runtime.onMessage.addListener((message) => {
   if (message.type !== 'CONTROL') return;

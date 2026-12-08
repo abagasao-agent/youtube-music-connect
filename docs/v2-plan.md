@@ -11,6 +11,13 @@ Checked on 2026-12-08:
 - `youtubei/v1/search` without sign-in returns songs, videos, artists, albums and playlists with playable IDs, plus the Songs/Albums/Artists/Playlists filter chips.
 - `youtubei/v1/browse` for the library (`FEmusic_liked_playlists` and similar) answers "sign in required" without your session. In your browser the request carries your cookies plus the `SAPISIDHASH` authorization header the site computes from the `SAPISID` cookie. This is the same approach the open-source `ytmusicapi` library uses.
 
+Milestone 0 results, signed out, against the live site with the built extension (`extension/diagnostics.html`):
+
+- Search through the page context: 27-30 results in about 400 ms.
+- Dispatching `yt-navigate` with a `watchEndpoint` on `ytmusic-app` switches songs in about 1.8 s with no page reload. The player bar, URL and up-next list all update, and the original song is restored afterwards. `ytmusic-app.navigate()` and `movie_player.loadVideoById()` are also available as fallbacks.
+- Up next: `next` with `playlistId: RDAMVM<videoId>` returns the 50-song radio queue (with only a videoId it returns 1). The page DOM shows the same queue.
+- Not verifiable here: signed-in library requests and actual audio. From this server's IP, YouTube shows signed-out visitors "Sign in to confirm you're not a bot" instead of playing. These need one run of the check in a signed-in Chrome.
+
 The official YouTube Data API v3 was considered and rejected. It needs a Google Cloud project and OAuth consent screen, and 10,000 quota units a day where one search costs 100. It has no YouTube Music library concepts (albums, artists, uploads), and it can't play anything, so we'd still need the tab.
 
 ## Request flow

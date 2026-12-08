@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>v2 compatibility check - YouTube Music Connect</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f0f0f; color: #fff; padding: 40px 20px; }
+    main { max-width: 640px; margin: 0 auto; }
+    h1 { font-size: 24px; margin-bottom: 8px; }
+    .lead { color: #aaa; font-size: 14px; line-height: 1.6; margin-bottom: 24px; }
+    .card { background: #1c1c1c; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    label { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5; color: #ddd; cursor: pointer; }
+    input[type=checkbox] { margin-top: 4px; accent-color: #ff0033; }
+    button { background: #ff0033; color: #fff; border: 0; border-radius: 999px; padding: 12px 24px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    button.secondary { background: #333; }
+    .actions { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+    ol { list-style: none; }
+    li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid #2a2a2a; font-size: 14px; }
+    li:last-child { border-bottom: 0; }
+    .icon { width: 20px; flex: none; text-align: center; }
+    .detail { color: #999; font-size: 13px; margin-top: 2px; }
+    .pass .icon { color: #4ade80; } .fail .icon { color: #f87171; } .warn .icon { color: #fbbf24; } .run .icon { color: #aaa; }
+    pre { background: #111; border-radius: 8px; padding: 12px; font-size: 12px; color: #bbb; max-height: 280px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+    .note { font-size: 13px; color: #888; margin-top: 10px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>v2 compatibility check</h1>
+    <p class="lead">
+      Checks whether search, your library and starting songs from the phone will work with your YouTube Music account.
+      Keep a signed-in YouTube Music tab open in Chrome, then press Run. It takes about 30 seconds.
+    </p>
+
+    <div class="card">
+      <label>
+        <input type="checkbox" id="allow-playback" checked>
+        <span>Let the check play a test song for a few seconds, then go back to the song you were on.</span>
+      </label>
+      <div class="actions">
+        <button id="run">Run check</button>
+      </div>
+    </div>
+
+    <div class="card" id="steps-card" hidden>
+      <ol id="steps"></ol>
+    </div>
+
+    <div class="card" id="report-card" hidden>
+      <strong>Report</strong>
+      <p class="note">Contains only counts and pass/fail results, no song, playlist or account names.</p>
+      <pre id="report"></pre>
+      <div class="actions">
+        <button id="copy">Copy report</button>
+        <button id="again" class="secondary">Run again</button>
+      </div>
+    </div>
+  </main>
+  <script src="diagnostics.js" type="module"></script>
+</body>
+</html>
