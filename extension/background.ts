@@ -1,10 +1,12 @@
 // @ts-ignore - socket.io library loaded from lib folder
 import { io } from './lib/socket.io.esm.min.js';
 
-let SERVER_URL = 'http://localhost:3737';
+// The relay server always runs on this same PC; only the phone needs the LAN address.
+const SERVER_URL = 'http://127.0.0.1:3737';
+
 let socket: any | null = null;
-let sessionId: string | null = null;
 let currentCode: string | null = null;
+let phoneUrls: string[] = [];
 
 interface PlayerState {
   tabId: number;
@@ -19,115 +21,74 @@ interface PlayerState {
 
 let currentState: PlayerState | null = null;
 
-// Initialize - load configuration and connect
-async function initialize() {
-  // Load server IP from storage
-  const result = await chrome.storage.local.get(['serverIP', 'setupComplete']);
-  
-  if (result.setupComplete && result.serverIP) {
-    SERVER_URL = `http://${result.serverIP}:3737`;
-    console.log('Using configured server:', SERVER_URL);
-    connectToServer();
-  } else {
-    // Show setup page on first install
-    console.log('Setup required - opening setup page');
-    chrome.action.setBadgeText({ text: '!' });
-    chrome.action.setBadgeBackgroundColor({ color: '#fbbf24' });
-  }
+function setBadge(text: string, color: string) {
+  chrome.action.setBadgeText({ text });
+  chrome.action.setBadgeBackgroundColor({ color });
 }
 
-// Listen for storage changes (when setup is completed)
-chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === 'local' && changes.serverIP) {
-    SERVER_URL = `http://${changes.serverIP.newValue}:3737`;
-    console.log('Server URL updated:', SERVER_URL);
-    
-    // Reconnect with new URL
-    if (socket) {
-      socket.disconnect();
-    }
-    connectToServer();
-  }
-});
-
-// Connect to server
 function connectToServer() {
-  if (socket?.connected) return;
+  if (socket) return;
 
-  console.log('Connecting to server...');
   socket = io(SERVER_URL, {
+    // Service workers have no XMLHttpRequest, so long-polling cannot work here.
+    transports: ['websocket'],
     reconnection: true,
     reconnectionDelay: 1000,
-    reconnectionAttempts: 10
+    reconnectionDelayMax: 5000,
+    reconnectionAttempts: Infinity
   });
 
   socket.on('connect', () => {
-    console.log('Connected to server');
-    
-    // Register this PC (rejoin if we have a session)
     chrome.storage.local.get(['sessionId'], (result) => {
-      socket!.emit('pc:register', { sessionId: result.sessionId });
+      socket.emit('pc:register', { sessionId: result.sessionId });
     });
   });
 
-  socket.on('pc:registered', (data: { sessionId: string; code: string }) => {
-    sessionId = data.sessionId;
+  socket.on('pc:registered', (data: { sessionId: string; code: string; phoneUrls?: string[] }) => {
     currentCode = data.code;
-    
-    // Save session ID for reconnection
-    chrome.storage.local.set({ sessionId });
-    
-    console.log(`Registered with session ${sessionId}, code: ${currentCode}`);
-    
-    // Update badge with code
-    chrome.action.setBadgeText({ text: currentCode });
-    chrome.action.setBadgeBackgroundColor({ color: '#ff0000' });
+    phoneUrls = data.phoneUrls ?? [];
+    chrome.storage.local.set({ sessionId: data.sessionId, phoneUrls });
+    setBadge(currentCode, '#ff0000');
   });
 
   socket.on('command', (command: any) => {
-    console.log('Received command:', command);
-    
-    // Forward command to YouTube Music tab
     if (currentState?.tabId) {
       chrome.tabs.sendMessage(currentState.tabId, {
         type: 'CONTROL',
         action: command.action,
         value: command.value
-      }).catch(err => {
-        console.error('Failed to send command to tab:', err);
+      }).catch((err) => {
+        console.warn('Failed to send command to YouTube Music tab:', err);
       });
     }
   });
 
   socket.on('disconnect', () => {
-    console.log('Disconnected from server');
-    chrome.action.setBadgeText({ text: '!' });
-    chrome.action.setBadgeBackgroundColor({ color: '#888888' });
+    currentCode = null;
+    setBadge('!', '#888888');
   });
 
-  socket.on('connect_error', (error: any) => {
-    console.error('Connection error:', error);
+  socket.on('connect_error', () => {
+    currentCode = null;
+    setBadge('!', '#888888');
   });
 }
 
-// Listen for messages from content script
-chrome.runtime.onMessage.addListener((message, sender) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'STATE_UPDATE' && sender.tab?.id) {
-    currentState = {
-      tabId: sender.tab.id,
-      ...message.data
-    };
-    
-    // Send state to server
+    currentState = { tabId: sender.tab.id, ...message.data };
     if (socket?.connected) {
       socket.emit('pc:state', message.data);
     }
-  } else if (message.type === 'GET_CODE') {
-    return Promise.resolve({ code: currentCode });
+  } else if (message.type === 'GET_STATUS') {
+    sendResponse({
+      connected: Boolean(socket?.connected),
+      code: currentCode,
+      phoneUrls,
+      hasMusicTab: Boolean(currentState)
+    });
   }
 });
 
-// Start initialization
-initialize();
-
-console.log('YouTube Music Connect background service worker loaded');
+setBadge('!', '#888888');
+connectToServer();

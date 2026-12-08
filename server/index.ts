@@ -3,7 +3,43 @@ import { createServer } from 'http';
 import { Server } from 'socket.io';
 import cors from 'cors';
 import { nanoid } from 'nanoid';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 
+const PORT = Number(process.env.PORT) || 3737;
+
+// Installed layout: <dir>/server/server.js + <dir>/web. Dev layout: dist/server + web-dist.
+function resolveWebDir(): string {
+  const candidates = [
+    process.env.YTMC_WEB_DIR,
+    path.join(__dirname, '..', 'web'),
+    path.join(__dirname, '..', '..', 'web-dist'),
+    path.join(process.cwd(), 'web-dist'),
+  ].filter((p): p is string => Boolean(p));
+  return candidates.find((p) => fs.existsSync(path.join(p, 'index.html'))) ?? candidates[0];
+}
+
+function lanAddresses(): string[] {
+  const addresses: string[] = [];
+  for (const iface of Object.values(os.networkInterfaces())) {
+    for (const addr of iface ?? []) {
+      if (addr.family === 'IPv4' && !addr.internal && !addr.address.startsWith('169.254.')) {
+        addresses.push(addr.address);
+      }
+    }
+  }
+  // Prefer typical home-network ranges first.
+  const rank = (ip: string) =>
+    ip.startsWith('192.168.') ? 0 : ip.startsWith('10.') ? 1 : ip.startsWith('172.') ? 2 : 3;
+  return addresses.sort((a, b) => rank(a) - rank(b));
+}
+
+function phoneUrls(): string[] {
+  return lanAddresses().map((ip) => `http://${ip}:${PORT}`);
+}
+
+const webDir = resolveWebDir();
 const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
@@ -15,7 +51,10 @@ const io = new Server(httpServer, {
 
 app.use(cors());
 app.use(express.json());
-app.use(express.static('web-dist'));
+app.get('/api/info', (_req, res) => {
+  res.json({ ok: true, port: PORT, phoneUrls: phoneUrls(), webAvailable: fs.existsSync(path.join(webDir, 'index.html')) });
+});
+app.use(express.static(webDir));
 
 interface Session {
   id: string;
@@ -86,7 +125,8 @@ io.on('connection', (socket) => {
     
     socket.emit('pc:registered', {
       sessionId: session.id,
-      code: session.code
+      code: session.code,
+      phoneUrls: phoneUrls()
     });
 
     // Notify all controllers
@@ -182,10 +222,27 @@ io.on('connection', (socket) => {
   });
 });
 
-const PORT = process.env.PORT || 3737;
+httpServer.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`Port ${PORT} is already in use. YouTube Music Connect may already be running in another window.`);
+  } else {
+    console.error('Server error:', err);
+  }
+  process.exit(1);
+});
 
-httpServer.listen(PORT, () => {
-  console.log(`\n🎵 YouTube Music Connect Server`);
-  console.log(`Server running on http://localhost:${PORT}`);
-  console.log(`WebSocket ready for connections\n`);
+httpServer.listen(PORT, '0.0.0.0', () => {
+  const urls = phoneUrls();
+  console.log('');
+  console.log('YouTube Music Connect server is running.');
+  console.log('');
+  if (urls.length > 0) {
+    console.log('On your phone (same Wi-Fi), open:');
+    urls.forEach((url) => console.log(`  ${url}`));
+  } else {
+    console.log('No network connection found. Connect this PC to Wi-Fi or Ethernet so your phone can reach it.');
+  }
+  console.log('');
+  console.log('Keep this window open while you use it. Close it to stop the server.');
+  console.log('');
 });
