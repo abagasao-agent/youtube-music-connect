@@ -1,0 +1,284 @@
+const fs = require('fs');
+const path = require('path');
+
+console.log('Creating Windows installer package...\n');
+
+// Create installer directory structure
+const installerDir = 'installer';
+const dirs = [
+  installerDir,
+  path.join(installerDir, 'extension'),
+  path.join(installerDir, 'web'),
+  path.join(installerDir, 'bin')
+];
+
+dirs.forEach(dir => {
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+});
+
+// Copy extension files
+console.log('📦 Copying Chrome extension...');
+copyRecursive('extension-dist', path.join(installerDir, 'extension'));
+
+// Copy web files  
+console.log('📦 Copying web controller...');
+copyRecursive('web-dist', path.join(installerDir, 'web'));
+
+// Copy server build
+console.log('📦 Copying server...');
+copyRecursive('dist/server', path.join(installerDir, 'bin', 'server'));
+
+// Create install.bat
+console.log('📝 Creating install.bat...');
+const installBat = `@echo off
+title YouTube Music Connect - Installer
+color 0A
+
+echo.
+echo ===============================================
+echo   YouTube Music Connect - Windows Installer
+echo ===============================================
+echo.
+echo This will install YouTube Music Connect on your PC.
+echo.
+pause
+
+set INSTALL_DIR=%LOCALAPPDATA%\\YouTubeMusicConnect
+
+echo.
+echo Creating installation directory...
+if not exist "%INSTALL_DIR%" mkdir "%INSTALL_DIR%"
+
+echo Copying files...
+xcopy /E /I /Y extension "%INSTALL_DIR%\\extension" > nul
+xcopy /E /I /Y web "%INSTALL_DIR%\\web" > nul
+xcopy /E /I /Y bin "%INSTALL_DIR%\\bin" > nul
+
+echo Creating shortcuts...
+set DESKTOP=%USERPROFILE%\\Desktop
+set START_MENU=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs
+
+:: Create start-server.bat
+(
+echo @echo off
+echo title YouTube Music Connect Server
+echo cd /d "%INSTALL_DIR%\\bin"
+echo node server\\index.js
+echo pause
+) > "%INSTALL_DIR%\\start-server.bat"
+
+:: Create desktop shortcut
+(
+echo Set oWS = WScript.CreateObject^("WScript.Shell"^)
+echo sLinkFile = "%DESKTOP%\\YouTube Music Connect.lnk"
+echo Set oLink = oWS.CreateShortcut^(sLinkFile^)
+echo oLink.TargetPath = "%INSTALL_DIR%\\start-server.bat"
+echo oLink.WorkingDirectory = "%INSTALL_DIR%"
+echo oLink.Description = "YouTube Music Connect Server"
+echo oLink.Save
+) > "%TEMP%\\create-shortcut.vbs"
+cscript //nologo "%TEMP%\\create-shortcut.vbs"
+del "%TEMP%\\create-shortcut.vbs"
+
+:: Create start menu shortcut
+if not exist "%START_MENU%\\YouTube Music Connect" mkdir "%START_MENU%\\YouTube Music Connect"
+(
+echo Set oWS = WScript.CreateObject^("WScript.Shell"^)
+echo sLinkFile = "%START_MENU%\\YouTube Music Connect\\Start Server.lnk"
+echo Set oLink = oWS.CreateShortcut^(sLinkFile^)
+echo oLink.TargetPath = "%INSTALL_DIR%\\start-server.bat"
+echo oLink.WorkingDirectory = "%INSTALL_DIR%"
+echo oLink.Description = "Start YouTube Music Connect Server"
+echo oLink.Save
+) > "%TEMP%\\create-shortcut2.vbs"
+cscript //nologo "%TEMP%\\create-shortcut2.vbs"
+del "%TEMP%\\create-shortcut2.vbs"
+
+:: Create README shortcut
+copy README.txt "%INSTALL_DIR%\\" > nul
+(
+echo Set oWS = WScript.CreateObject^("WScript.Shell"^)
+echo sLinkFile = "%START_MENU%\\YouTube Music Connect\\Setup Instructions.lnk"
+echo Set oLink = oWS.CreateShortcut^(sLinkFile^)
+echo oLink.TargetPath = "%INSTALL_DIR%\\README.txt"
+echo oLink.WorkingDirectory = "%INSTALL_DIR%"
+echo oLink.Save
+) > "%TEMP%\\create-shortcut3.vbs"
+cscript //nologo "%TEMP%\\create-shortcut3.vbs"
+del "%TEMP%\\create-shortcut3.vbs"
+
+:: Open Chrome extensions page
+echo.
+echo ===============================================
+echo   Installation Complete!
+echo ===============================================
+echo.
+echo Installation location: %INSTALL_DIR%
+echo.
+echo Desktop shortcut created: YouTube Music Connect
+echo.
+echo NEXT STEPS:
+echo 1. Install the Chrome extension from:
+echo    %INSTALL_DIR%\\extension
+echo.
+echo 2. Run "YouTube Music Connect" from your desktop
+echo.
+echo 3. Follow the README for setup instructions
+echo.
+echo Opening Chrome extensions page...
+echo.
+timeout /t 3 > nul
+start chrome://extensions/
+explorer "%INSTALL_DIR%"
+
+echo.
+echo Press any key to exit...
+pause > nul
+`;
+
+fs.writeFileSync(path.join(installerDir, 'install.bat'), installBat);
+
+// Create README.txt for installer
+console.log('📝 Creating README.txt...');
+const readmeTxt = `YouTube Music Connect - Setup Instructions
+==========================================
+
+Installation Complete!
+
+STEP 1: Install Chrome Extension
+---------------------------------
+1. Open Chrome and go to: chrome://extensions/
+2. Enable "Developer mode" (toggle in top-right)
+3. Click "Load unpacked"
+4. Select folder: ${path.resolve(path.join(installerDir, 'extension'))}
+
+STEP 2: Configure Extension
+----------------------------
+Before using with your phone, you need to update the extension:
+
+1. Find your PC's IP address:
+   - Press Win+R, type "cmd", press Enter
+   - Type: ipconfig
+   - Look for "IPv4 Address" (e.g., 192.168.1.100)
+
+2. Open: extension/background.js
+3. Find line 3: const SERVER_URL = 'http://localhost:3737';
+4. Change to: const SERVER_URL = 'http://YOUR-IP:3737';
+   (Replace YOUR-IP with your actual IP address)
+5. Save the file
+6. Go to chrome://extensions/ and click the refresh icon on YouTube Music Connect
+
+STEP 3: Start Server
+---------------------
+1. Double-click "YouTube Music Connect" on your desktop
+   OR
+   Run from Start Menu: YouTube Music Connect > Start Server
+
+2. You should see: "Server running on http://localhost:3737"
+
+3. Click the extension icon in Chrome to see your 6-digit pairing code
+
+STEP 4: Connect from Phone
+---------------------------
+1. Make sure your phone is on the same WiFi as your PC
+2. Open your phone's browser
+3. Go to: http://YOUR-PC-IP:3737 (use the IP from Step 2)
+4. Enter the 6-digit code from the Chrome extension
+5. Open YouTube Music on your PC and play a song
+6. Control it from your phone!
+
+TROUBLESHOOTING
+---------------
+
+Phone can't connect?
+- Check both devices are on same WiFi
+- Allow port 3737 through Windows Firewall:
+  Windows Security > Firewall > Advanced > Inbound Rules > New Rule
+  Port > TCP > 3737 > Allow
+
+Extension shows "Not connected"?
+- Make sure server is running
+- Check you updated the SERVER_URL in background.js
+- Reload the extension
+
+For more help, visit: https://github.com/your-repo
+
+Installation Directory: %LOCALAPPDATA%\\YouTubeMusicConnect
+`;
+
+fs.writeFileSync(path.join(installerDir, 'README.txt'), readmeTxt);
+
+// Create uninstall.bat
+console.log('📝 Creating uninstall.bat...');
+const uninstallBat = `@echo off
+title YouTube Music Connect - Uninstaller
+
+echo.
+echo ===============================================
+echo   YouTube Music Connect - Uninstaller
+echo ===============================================
+echo.
+echo This will remove YouTube Music Connect from your PC.
+echo.
+pause
+
+set INSTALL_DIR=%LOCALAPPDATA%\\YouTubeMusicConnect
+set DESKTOP=%USERPROFILE%\\Desktop
+set START_MENU=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs
+
+echo.
+echo Removing files...
+if exist "%INSTALL_DIR%" rmdir /S /Q "%INSTALL_DIR%"
+if exist "%DESKTOP%\\YouTube Music Connect.lnk" del "%DESKTOP%\\YouTube Music Connect.lnk"
+if exist "%START_MENU%\\YouTube Music Connect" rmdir /S /Q "%START_MENU%\\YouTube Music Connect"
+
+echo.
+echo ===============================================
+echo   Uninstall Complete!
+echo ===============================================
+echo.
+echo YouTube Music Connect has been removed.
+echo.
+echo Note: Please manually remove the Chrome extension:
+echo 1. Go to chrome://extensions/
+echo 2. Find "YouTube Music Connect"
+echo 3. Click "Remove"
+echo.
+pause
+`;
+
+fs.writeFileSync(path.join(installerDir, 'uninstall.bat'), uninstallBat);
+
+console.log('\n✅ Windows installer package created successfully!\n');
+console.log('📂 Location: ./installer/\n');
+console.log('📋 Contents:');
+console.log('   - install.bat       (Run this to install)');
+console.log('   - uninstall.bat     (Run this to uninstall)');
+console.log('   - README.txt        (Setup instructions)');
+console.log('   - extension/        (Chrome extension files)');
+console.log('   - web/              (Web controller)');
+console.log('   - bin/              (Server files)\n');
+console.log('🎯 To create a distributable package:');
+console.log('   1. Right-click the "installer" folder');
+console.log('   2. Send to > Compressed (zipped) folder');
+console.log('   3. Share: YouTubeMusicConnect-Windows-Installer.zip\n');
+
+function copyRecursive(src, dest) {
+  if (!fs.existsSync(src)) {
+    console.warn(`Warning: ${src} does not exist`);
+    return;
+  }
+  
+  if (fs.statSync(src).isDirectory()) {
+    if (!fs.existsSync(dest)) {
+      fs.mkdirSync(dest, { recursive: true });
+    }
+    fs.readdirSync(src).forEach(item => {
+      copyRecursive(path.join(src, item), path.join(dest, item));
+    });
+  } else {
+    fs.copyFileSync(src, dest);
+  }
+}
