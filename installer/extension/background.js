@@ -1,4 +1,5 @@
-import { io } from 'socket.io-client';
+// @ts-ignore - socket.io library loaded from lib folder
+import { io } from './lib/socket.io.esm.min.js';
 let SERVER_URL = 'http://localhost:3737';
 let socket = null;
 let sessionId = null;

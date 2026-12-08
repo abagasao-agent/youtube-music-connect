@@ -43,6 +43,22 @@ sizes.forEach(size => {
   }
 });
 
+// Copy socket.io-client library
+const libDir = path.join('extension-dist', 'lib');
+if (!fs.existsSync(libDir)) {
+  fs.mkdirSync(libDir);
+}
+
+const socketioSource = path.join('node_modules', 'socket.io-client', 'dist', 'socket.io.esm.min.js');
+const socketioDest = path.join(libDir, 'socket.io.esm.min.js');
+
+if (fs.existsSync(socketioSource)) {
+  fs.copyFileSync(socketioSource, socketioDest);
+  console.log('Copied socket.io-client library');
+} else {
+  console.warn('Warning: socket.io-client not found, extension may not work!');
+}
+
 console.log('\nExtension packaged in extension-dist/');
 console.log('\nTo load in Chrome:');
 console.log('1. Go to chrome://extensions/');

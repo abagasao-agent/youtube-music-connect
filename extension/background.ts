@@ -1,7 +1,8 @@
-import { io, Socket } from 'socket.io-client';
+// @ts-ignore - socket.io library loaded from lib folder
+import { io } from './lib/socket.io.esm.min.js';
 
 let SERVER_URL = 'http://localhost:3737';
-let socket: Socket | null = null;
+let socket: any | null = null;
 let sessionId: string | null = null;
 let currentCode: string | null = null;
 
@@ -104,7 +105,7 @@ function connectToServer() {
     chrome.action.setBadgeBackgroundColor({ color: '#888888' });
   });
 
-  socket.on('connect_error', (error) => {
+  socket.on('connect_error', (error: any) => {
     console.error('Connection error:', error);
   });
 }
