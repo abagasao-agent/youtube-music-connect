@@ -5,6 +5,7 @@ const SERVER_URL = window.location.origin;
 let socket: Socket | null = null;
 let sessionId: string | null = null;
 let isDraggingProgress = false;
+let volumeHoldUntil = 0;
 let currentState: any = null;
 let activeTab: 'now' | 'search' = 'now';
 let lastQuery = '';
@@ -144,7 +145,8 @@ function updateUI(state: any) {
 
   setPlayingIcons(Boolean(state.isPlaying));
 
-  if (state.volume !== undefined) {
+  // Don't let PC state updates yank the slider while the user is still adjusting it.
+  if (state.volume !== undefined && Date.now() >= volumeHoldUntil) {
     volumeSlider.value = state.volume.toString();
     volumeValue.textContent = Math.round(state.volume).toString();
   }
@@ -405,6 +407,7 @@ progressBar.addEventListener('click', (e) => {
 volumeSlider.addEventListener('input', (e) => {
   const volume = parseInt((e.target as HTMLInputElement).value);
   volumeValue.textContent = volume.toString();
+  volumeHoldUntil = Date.now() + 2500;
   sendCommand('VOLUME', volume);
 });
 

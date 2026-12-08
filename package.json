@@ -1,6 +1,6 @@
 {
   "name": "youtube-music-connect",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Control YouTube Music on your PC from your phone",
   "scripts": {
     "dev": "concurrently \"npm run server:dev\" \"npm run extension:watch\" \"npm run web:dev\"",

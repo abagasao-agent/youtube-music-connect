@@ -41,6 +41,16 @@ function getPreviousButton(): HTMLElement | null {
   return document.querySelector('.previous-button');
 }
 
+function getVolume(): number {
+  // Prefer the YouTube Music slider; the <video> volume alone is not the source of truth.
+  const slider = document.querySelector('#volume-slider') as HTMLInputElement | null;
+  if (slider && slider.value !== '' && !Number.isNaN(Number(slider.value))) {
+    return Number(slider.value);
+  }
+  const player = getPlayer();
+  return player ? player.volume * 100 : 100;
+}
+
 function extractState() {
   const player = getPlayer();
   if (!player) return null;
@@ -51,7 +61,7 @@ function extractState() {
     isPlaying: !player.paused,
     currentTime: player.currentTime,
     duration: player.duration,
-    volume: player.volume * 100,
+    volume: getVolume(),
     thumbnail: getThumbnail()
   };
 }
@@ -121,9 +131,13 @@ chrome.runtime.onMessage.addListener((message) => {
       player.currentTime = message.value;
       break;
 
-    case 'VOLUME':
-      player.volume = message.value / 100;
-      break;
+    case 'VOLUME': {
+      // Ask the page-context bridge so YTM's own player keeps the new level.
+      const id = Math.random().toString(36).slice(2);
+      bridgeCalls.set(id, () => setTimeout(sendStateUpdate, 150));
+      window.postMessage({ source: 'ytmc-content', id, cmd: 'setVolume', args: [message.value] }, location.origin);
+      return;
+    }
   }
 
   setTimeout(sendStateUpdate, 100);

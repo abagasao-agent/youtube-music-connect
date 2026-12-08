@@ -240,6 +240,41 @@ import { parseSearch, parseSuggestions, watchEndpointFor, type PlayTarget } from
     return parseSuggestions(await api('music/get_search_suggestions', { input }));
   }
 
+  function getVolume(): number {
+    const p = player();
+    if (typeof p?.getVolume === 'function') {
+      const v = Number(p.getVolume());
+      if (Number.isFinite(v)) return v;
+    }
+    const bar = document.querySelector('ytmusic-player-bar') as any;
+    if (typeof bar?.getVolume === 'function') {
+      const v = Number(bar.getVolume());
+      if (Number.isFinite(v)) return v;
+    }
+    const slider = document.querySelector('#volume-slider') as any;
+    if (slider?.value != null && slider.value !== '') return Number(slider.value);
+    const video = document.querySelector('video') as HTMLVideoElement | null;
+    return video ? Math.round(video.volume * 100) : 100;
+  }
+
+  function setVolume(volume: number) {
+    const v = Math.max(0, Math.min(100, Math.round(Number(volume))));
+    const bar = document.querySelector('ytmusic-player-bar') as any;
+    // Prefer the player bar API so YouTube Music keeps the value (video.volume alone snaps back).
+    if (typeof bar?.updateVolume === 'function') {
+      bar.updateVolume(v);
+      return { volume: getVolume() };
+    }
+    const p = player();
+    if (typeof p?.setVolume === 'function') {
+      p.setVolume(v);
+      return { volume: getVolume() };
+    }
+    const video = document.querySelector('video') as HTMLVideoElement | null;
+    if (video) video.volume = v / 100;
+    return { volume: v };
+  }
+
   async function play(target: PlayTarget) {
     if (!target?.videoId && !target?.playlistId) throw new Error('Nothing to play');
     const before = playerState().videoId;
@@ -264,7 +299,7 @@ import { parseSearch, parseSuggestions, watchEndpointFor, type PlayTarget } from
     return { started: target.videoId ? playerState().videoId === target.videoId : false };
   }
 
-  const handlers: Record<string, (...args: any[]) => any> = { probe, innertube, navigate, restore, search, suggest, play };
+  const handlers: Record<string, (...args: any[]) => any> = { probe, innertube, navigate, restore, search, suggest, play, setVolume, getVolume };
 
   window.addEventListener('message', async (event) => {
     if (event.source !== window || event.data?.source !== FROM_CONTENT) return;

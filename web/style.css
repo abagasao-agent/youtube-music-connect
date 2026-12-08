@@ -370,7 +370,11 @@ h1 {
 }
 
 .controller {
-  padding-bottom: 64px;
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0));
+}
+
+.controller #now-playing-panel {
+  padding-bottom: 8px;
 }
 
 .controller .panel {
@@ -574,6 +578,15 @@ h1 {
   color: #666;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+/* display:grid would otherwise override the hidden attribute and leave the mini-player on Now Playing. */
+.mini-player[hidden],
+.panel[hidden],
+.suggestions[hidden],
+.chips[hidden],
+.toast[hidden] {
+  display: none !important;
 }
 
 .mini-player {
