@@ -7,7 +7,70 @@ echo ===============================================
 echo   YouTube Music Connect - Windows Installer
 echo ===============================================
 echo.
-echo This will install YouTube Music Connect on your PC.
+
+REM Check for Node.js
+echo Checking requirements...
+echo.
+
+where node >nul 2>nul
+if %ERRORLEVEL% NEQ 0 (
+    color 0C
+    echo [ERROR] Node.js is not installed!
+    echo.
+    echo YouTube Music Connect requires Node.js 18 or higher.
+    echo.
+    echo Would you like to download Node.js now?
+    echo.
+    echo 1. Yes - Open Node.js download page
+    echo 2. No  - Exit installer
+    echo.
+    choice /C 12 /N /M "Enter your choice (1 or 2): "
+    
+    if errorlevel 2 (
+        echo.
+        echo Installation cancelled.
+        echo Please install Node.js from https://nodejs.org/ and run this installer again.
+        echo.
+        echo TIP: You can also run check-requirements.bat to verify all requirements.
+        pause
+        exit /b 1
+    )
+    
+    if errorlevel 1 (
+        echo.
+        echo Opening Node.js download page...
+        start https://nodejs.org/
+        echo.
+        echo Please install Node.js and run this installer again.
+        pause
+        exit /b 1
+    )
+)
+
+REM Check Node.js version
+for /f "tokens=*" %%i in ('node -v') do set NODE_VERSION=%%i
+echo [OK] Node.js detected: %NODE_VERSION%
+
+REM Extract major version
+set NODE_MAJOR=%NODE_VERSION:~1%
+for /f "delims=." %%a in ("%NODE_MAJOR%") do set NODE_MAJOR=%%a
+
+if %NODE_MAJOR% LSS 18 (
+    color 0E
+    echo.
+    echo [WARNING] Node.js version is older than v18
+    echo Current version: %NODE_VERSION%
+    echo Recommended: v18 or higher
+    echo.
+    echo The installer will continue, but you may encounter issues.
+    echo Consider updating Node.js from https://nodejs.org/
+    echo.
+    pause
+)
+
+echo.
+echo All requirements met!
+color 0A
 echo.
 pause
 
