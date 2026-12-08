@@ -44,6 +44,25 @@ helperScripts.forEach(script => {
 console.log('📦 Copying server...');
 copyRecursive('dist/server', path.join(installerDir, 'bin', 'server'));
 
+// Create package.json for server dependencies
+console.log('📦 Creating server package.json...');
+const serverPackageJson = {
+  "name": "youtube-music-connect-server",
+  "version": "1.0.0",
+  "description": "YouTube Music Connect - Relay Server",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "nanoid": "^3.3.7",
+    "socket.io": "^4.7.2"
+  }
+};
+fs.writeFileSync(
+  path.join(installerDir, 'bin', 'package.json'),
+  JSON.stringify(serverPackageJson, null, 2)
+);
+console.log('  Created package.json');
+
 // Create install.bat
 console.log('📝 Creating install.bat...');
 const installBat = `@echo off
