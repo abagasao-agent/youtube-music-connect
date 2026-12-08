@@ -212,19 +212,45 @@ pause
 exit /b 1
 
 :INSTALL_APP
-pause
+cls
+color 0B
+echo.
+echo ========================================
+echo   Installing YouTube Music Connect
+echo ========================================
+echo.
 
 set INSTALL_DIR=%LOCALAPPDATA%\YouTubeMusicConnect
 
-echo Creating installation directory...
+echo [1/6] Creating installation directory...
 if not exist "%INSTALL_DIR%" mkdir "%INSTALL_DIR%"
+echo       %INSTALL_DIR%
+echo       [OK]
+echo.
 
-echo Copying files...
-xcopy /E /I /Y extension "%INSTALL_DIR%\extension" >nul
-xcopy /E /I /Y web "%INSTALL_DIR%\web" >nul
-xcopy /E /I /Y bin "%INSTALL_DIR%\bin" >nul
+echo [2/6] Copying extension files...
+if not exist "extension" (
+    color 0C
+    echo [ERROR] Extension folder not found!
+    echo Please run this installer from the extracted folder.
+    pause
+    exit /b 1
+)
+xcopy /E /I /Y /Q extension "%INSTALL_DIR%\extension" >nul
+echo       [OK]
+echo.
 
-echo Creating shortcuts...
+echo [3/6] Copying web controller files...
+xcopy /E /I /Y /Q web "%INSTALL_DIR%\web" >nul
+echo       [OK]
+echo.
+
+echo [4/6] Copying server files...
+xcopy /E /I /Y /Q bin "%INSTALL_DIR%\bin" >nul
+echo       [OK]
+echo.
+
+echo [5/6] Creating shortcuts...
 set DESKTOP=%USERPROFILE%\Desktop
 set START_MENU=%APPDATA%\Microsoft\Windows\Start Menu\Programs
 
@@ -278,31 +304,57 @@ echo oLink.Save
 ) > "%TEMP%\create-shortcut3.vbs"
 cscript //nologo "%TEMP%\create-shortcut3.vbs"
 del "%TEMP%\create-shortcut3.vbs"
-
+echo       [OK]
 echo.
-echo Opening Chrome extensions page...
-timeout /t 2 >nul
+
+echo [6/6] Opening extension folder...
+timeout /t 1 >nul
 start chrome://extensions/
-explorer "%INSTALL_DIR%"
+explorer "%INSTALL_DIR%\extension"
+echo       [OK]
+echo.
 
-echo.
 color 0A
-echo ========================================
-echo   Installation Complete!
-echo ========================================
 echo.
-echo Installation location: %INSTALL_DIR%
+echo ============================================================
+echo            Installation Complete! 
+echo ============================================================
 echo.
-echo Desktop shortcut created: YouTube Music Connect
+echo Installation location:
+echo   %INSTALL_DIR%
 echo.
-echo NEXT STEPS:
-echo 1. Install the Chrome extension from:
-echo    %INSTALL_DIR%\extension
+echo Desktop shortcut created:
+echo   YouTube Music Connect.lnk
 echo.
-echo 2. Run "YouTube Music Connect" from your desktop
+echo ============================================================
+echo                    NEXT STEPS
+echo ============================================================
 echo.
-echo 3. Follow the README for setup instructions
+echo 1. LOAD CHROME EXTENSION:
+echo    - Chrome Extensions page should be open
+echo    - Click "Load unpacked"
+echo    - Select folder: %INSTALL_DIR%\extension
 echo.
+echo 2. START THE SERVER:
+echo    - Double-click "YouTube Music Connect" on your Desktop
+echo    - OR run from Start Menu
 echo.
-pause
+echo 3. OPEN YOUTUBE MUSIC:
+echo    - Go to https://music.youtube.com
+echo    - Click the extension icon
+echo    - Follow the setup wizard
+echo.
+echo 4. CONNECT YOUR PHONE:
+echo    - On your phone browser, go to: http://[your-pc-ip]:3737
+echo    - Enter the 6-digit code from the extension
+echo.
+echo ============================================================
+echo.
+echo Press any key to finish installation...
+pause >nul
+echo.
+echo Installation completed successfully!
+echo You can now close this window.
+echo.
+timeout /t 3
 ENDLOCAL
