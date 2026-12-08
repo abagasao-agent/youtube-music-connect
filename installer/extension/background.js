@@ -1,9 +1,37 @@
 import { io } from 'socket.io-client';
-const SERVER_URL = 'http://localhost:3737';
+let SERVER_URL = 'http://localhost:3737';
 let socket = null;
 let sessionId = null;
 let currentCode = null;
 let currentState = null;
+// Initialize - load configuration and connect
+async function initialize() {
+    // Load server IP from storage
+    const result = await chrome.storage.local.get(['serverIP', 'setupComplete']);
+    if (result.setupComplete && result.serverIP) {
+        SERVER_URL = `http://${result.serverIP}:3737`;
+        console.log('Using configured server:', SERVER_URL);
+        connectToServer();
+    }
+    else {
+        // Show setup page on first install
+        console.log('Setup required - opening setup page');
+        chrome.action.setBadgeText({ text: '!' });
+        chrome.action.setBadgeBackgroundColor({ color: '#fbbf24' });
+    }
+}
+// Listen for storage changes (when setup is completed)
+chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === 'local' && changes.serverIP) {
+        SERVER_URL = `http://${changes.serverIP.newValue}:3737`;
+        console.log('Server URL updated:', SERVER_URL);
+        // Reconnect with new URL
+        if (socket) {
+            socket.disconnect();
+        }
+        connectToServer();
+    }
+});
 // Connect to server
 function connectToServer() {
     if (socket?.connected)
@@ -69,6 +97,6 @@ chrome.runtime.onMessage.addListener((message, sender) => {
         return Promise.resolve({ code: currentCode });
     }
 });
-// Start connection
-connectToServer();
+// Start initialization
+initialize();
 console.log('YouTube Music Connect background service worker loaded');

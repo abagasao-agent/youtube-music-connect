@@ -11,7 +11,8 @@ if (!fs.existsSync('extension-dist')) {
 // Copy static files
 const filesToCopy = [
   'manifest.json',
-  'extension/popup.html'
+  'extension/popup.html',
+  'extension/setup.html'
 ];
 
 filesToCopy.forEach(file => {
