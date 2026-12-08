@@ -192,6 +192,23 @@ xcopy /E /I /Y extension "%INSTALL_DIR%\extension" > nul
 xcopy /E /I /Y web "%INSTALL_DIR%\web" > nul
 xcopy /E /I /Y bin "%INSTALL_DIR%\bin" > nul
 
+echo.
+echo Installing server dependencies...
+echo This may take 1-2 minutes. Please wait...
+cd /d "%INSTALL_DIR%\bin"
+call npm install --omit=dev --quiet
+if %ERRORLEVEL% NEQ 0 (
+    color 0E
+    echo.
+    echo [WARNING] Failed to install dependencies automatically.
+    echo Please run manually: cd "%INSTALL_DIR%\bin" ^&^& npm install
+    echo.
+    pause
+) else (
+    echo Dependencies installed successfully!
+)
+
+echo.
 echo Creating shortcuts...
 set DESKTOP=%USERPROFILE%\Desktop
 set START_MENU=%APPDATA%\Microsoft\Windows\Start Menu\Programs
