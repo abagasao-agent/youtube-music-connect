@@ -19,24 +19,22 @@ if %ERRORLEVEL% NEQ 0 (
     echo.
     echo YouTube Music Connect requires Node.js 18 or higher.
     echo.
-    echo Would you like to download Node.js now?
+    echo Installation Options:
     echo.
-    echo 1. Yes - Open Node.js download page
-    echo 2. No  - Exit installer
+    echo 1. Auto-install Node.js (Recommended - uses winget)
+    echo 2. Manual download (opens browser)
+    echo 3. Cancel installation
     echo.
-    choice /C 12 /N /M "Enter your choice (1 or 2): "
+    choice /C 123 /N /M "Enter your choice (1, 2, or 3): "
     
-    if errorlevel 2 (
+    if errorlevel 3 (
         echo.
         echo Installation cancelled.
-        echo Please install Node.js from https://nodejs.org/ and run this installer again.
-        echo.
-        echo TIP: You can also run check-requirements.bat to verify all requirements.
         pause
         exit /b 1
     )
     
-    if errorlevel 1 (
+    if errorlevel 2 (
         echo.
         echo Opening Node.js download page...
         start https://nodejs.org/
@@ -44,6 +42,82 @@ if %ERRORLEVEL% NEQ 0 (
         echo Please install Node.js and run this installer again.
         pause
         exit /b 1
+    )
+    
+    if errorlevel 1 (
+        echo.
+        echo Installing Node.js automatically...
+        echo This may take a few minutes.
+        echo.
+        
+        REM Try winget first (Windows 10/11)
+        where winget >nul 2>nul
+        if %ERRORLEVEL% EQU 0 (
+            echo Using Windows Package Manager (winget)...
+            echo.
+            winget install OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements
+            
+            if %ERRORLEVEL% EQU 0 (
+                color 0A
+                echo.
+                echo [SUCCESS] Node.js installed successfully!
+                echo.
+                echo Please close this window and run the installer again.
+                echo The new PATH will be available in a fresh command prompt.
+                echo.
+                pause
+                exit /b 0
+            ) else (
+                color 0E
+                echo.
+                echo [WARNING] Automatic installation failed.
+                echo Please install Node.js manually from https://nodejs.org/
+                echo.
+                pause
+                exit /b 1
+            )
+        ) else (
+            REM Fallback: Download and run MSI installer
+            echo Downloading Node.js installer...
+            echo.
+            
+            set NODE_INSTALLER=%TEMP%\node-installer.msi
+            
+            REM Download latest LTS using PowerShell
+            powershell -Command "& {Invoke-WebRequest -Uri 'https://nodejs.org/dist/v20.11.0/node-v20.11.0-x64.msi' -OutFile '%NODE_INSTALLER%'}"
+            
+            if exist "%NODE_INSTALLER%" (
+                echo.
+                echo Running Node.js installer...
+                echo Please follow the installation wizard.
+                echo.
+                
+                REM Run MSI installer (will show UI)
+                msiexec /i "%NODE_INSTALLER%" /passive
+                
+                echo.
+                echo Installation completed!
+                echo.
+                echo Please close this window and run the YouTube Music Connect installer again.
+                echo Node.js will be available in a fresh command prompt.
+                echo.
+                
+                REM Cleanup
+                del "%NODE_INSTALLER%" 2>nul
+                
+                pause
+                exit /b 0
+            ) else (
+                color 0C
+                echo.
+                echo [ERROR] Failed to download Node.js installer.
+                echo.
+                echo Please install manually from: https://nodejs.org/
+                echo.
+                pause
+                exit /b 1
+            )
+        )
     )
 )
 
